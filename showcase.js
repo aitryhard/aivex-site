@@ -13,6 +13,8 @@
     chat: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>`,
     minus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>`,
     close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
+    refresh: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v5h-5"/></svg>`,
+    send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>`,
   };
 
   const arrow = `<svg viewBox="0 0 12 19"><path d="M1 1 1 17 4.2 13.8 6.8 19 9.5 17.7 6.9 12.4 11 12.4Z" fill="#fff" stroke="#111" stroke-width="0.7" stroke-linejoin="round"/></svg>`;
@@ -78,17 +80,36 @@
     </div>`;
 
   const peek = `
-    <div class="sw-peek">
-      <div class="sw-peek-head"><span>Screen Peek</span><span class="sw-panel-close sw-peek-close">✕</span></div>
-      <div class="sw-peek-caption">Снимок экрана</div>
-      <div class="sw-screen sw-peek-screen">
-        <div class="sw-screen-bar"><i></i><i></i><i></i><span>powershell</span></div>
-        <div class="sw-screen-body">PS C:\\Aivex&gt; npm run build<br><span class="err">Module not found: color-scheme</span><br>at imports.ts:42</div>
+    <div class="sw-peek-view">
+      <div class="sw-peek-top">
+        <div class="sw-peek-brand">
+          <span>Aivex</span><i class="sw-peek-status"></i>
+          <span class="sw-peek-badge">Анализ</span>
+        </div>
+        <div class="sw-peek-actions">
+          <span class="sw-peek-action sw-peek-settings">${icons.settings}</span>
+          <span class="sw-peek-action sw-peek-refresh">${icons.refresh}Обновить</span>
+          <span class="sw-peek-action sw-peek-chat">${icons.chat}Чат</span>
+        </div>
+        <div class="sw-peek-controls">
+          <span>${icons.minus}</span><span class="sw-peek-square"></span><span>${icons.close}</span>
+        </div>
       </div>
-      <div class="sw-peek-analysis"><span class="sw-peek-analysis-label">Aivex видит</span><span class="sw-peek-text"></span></div>
+      <div class="sw-peek-body">
+        <div class="sw-peek-history">
+          <span class="sw-peek-history-item is-selected">Screen Peek работает в демо-режиме</span>
+          <span class="sw-peek-history-item">Сборка упала: Module not found</span>
+          <span class="sw-peek-history-item">Терминал: ошибка color-scheme</span>
+        </div>
+        <div class="sw-peek-main">
+          <span class="sw-peek-scan">Сканирование экрана...</span>
+          <span class="sw-peek-view-text"></span>
+        </div>
+      </div>
+      <div class="sw-peek-footer"><span class="sw-peek-send">${icons.send}Отправить в чат</span></div>
     </div>`;
 
-  const shell = (demo, layer) => `
+  const shell = (demo, layer, overlay = "") => `
     <div class="app-window showcase-window" data-demo="${demo}" data-theme="midnight">
       <div class="app-titlebar">
         <div class="titlebar-drag"></div>
@@ -126,13 +147,14 @@
         </div>
       </div>
       <div class="sw-layer">${layer}</div>
+      ${overlay}
       <div class="sw-cursor" aria-hidden="true">${arrow}</div>
     </div>`;
 
   const templates = {
     themes: () => shell("themes", settings),
     profiles: () => shell("profiles", profileMenu),
-    screen: () => shell("screen", peek),
+    screen: () => shell("screen", "", peek),
     history: () => shell("history", historyPanel),
     images: () => shell("images", ""),
     whisper: () => shell("whisper", ""),
@@ -379,7 +401,7 @@ print(word[::-1])</code></pre>`;
 
   const resetWindow = (win) => {
     win.dataset.theme = "midnight";
-    win.classList.remove("is-scanning");
+    win.classList.remove("is-scanning", "is-peeking");
     win
       .querySelectorAll(".is-visible, .is-selected, .is-active")
       .forEach((el) =>
@@ -391,8 +413,12 @@ print(word[::-1])</code></pre>`;
     if (thread) thread.replaceChildren();
     const start = win.querySelector(".app-start");
     if (start) start.classList.remove("is-hidden");
-    const peekText = win.querySelector(".sw-peek-text");
+    const peekText = win.querySelector(".sw-peek-view-text");
     if (peekText) peekText.textContent = "";
+    const peekBadge = win.querySelector(".sw-peek-badge");
+    if (peekBadge) peekBadge.textContent = "Анализ";
+    const peekScan = win.querySelector(".sw-peek-scan");
+    if (peekScan) peekScan.hidden = false;
     clearComposer(win);
   };
 
@@ -441,21 +467,27 @@ print(word[::-1])</code></pre>`;
       await moveCursor(win, cursor, ".sw-tool-monitor");
       await clickCursor(cursor);
       win.querySelector(".sw-tool-monitor").classList.add("is-active");
-      show(win, ".sw-peek");
-      await wait(500);
-      const text = win.querySelector(".sw-peek-text");
+      win.classList.add("is-peeking");
+      const badge = win.querySelector(".sw-peek-badge");
+      const scan = win.querySelector(".sw-peek-scan");
+      const text = win.querySelector(".sw-peek-view-text");
+      if (badge) badge.textContent = "Анализ";
+      if (scan) scan.hidden = false;
+      await wait(800);
+      if (scan) scan.hidden = true;
       const answer =
-        "Вижу ошибку в терминале: не хватает зависимости color-scheme. Установите пакет и повторите сборку.";
+        "Вижу ошибку сборки в терминале.\n\nПричина: в цепочке импортов не хватает зависимости color-scheme.\n\nЧто сделать:\n1. Установите пакет color-scheme.\n2. Перезапустите npm run build.";
       for (const char of answer) {
-        text.textContent += char;
-        await wait(16);
+        if (text) text.textContent += char;
+        await wait(14);
       }
-      await wait(1200);
-      await moveCursor(win, cursor, ".sw-peek-close");
+      if (badge) badge.textContent = "3 анализа";
+      await wait(1800);
+      await moveCursor(win, cursor, ".sw-peek-chat");
       await clickCursor(cursor);
-      hide(win, ".sw-peek");
+      win.classList.remove("is-peeking");
       win.querySelector(".sw-tool-monitor").classList.remove("is-active");
-      await wait(400);
+      await wait(700);
     },
     history: async (win, cursor) => {
       await moveCursor(win, cursor, ".app-menu");
@@ -526,12 +558,16 @@ print(word[::-1])</code></pre>`;
       selectTheme(win, "sand");
       show(win, ".sw-settings");
     } else if (demo === "screen") {
+      win.classList.add("is-peeking");
       win.querySelector(".sw-tool-monitor").classList.add("is-active");
-      show(win, ".sw-peek");
-      const text = win.querySelector(".sw-peek-text");
+      const scan = win.querySelector(".sw-peek-scan");
+      if (scan) scan.hidden = true;
+      const badge = win.querySelector(".sw-peek-badge");
+      if (badge) badge.textContent = "3 анализа";
+      const text = win.querySelector(".sw-peek-view-text");
       if (text) {
         text.textContent =
-          "Вижу ошибку в терминале: не хватает зависимости color-scheme. Установите пакет и повторите сборку.";
+          "Вижу ошибку сборки в терминале.\n\nПричина: в цепочке импортов не хватает зависимости color-scheme.\n\nЧто сделать:\n1. Установите пакет color-scheme.\n2. Перезапустите npm run build.";
       }
     } else if (demo === "profiles") {
       const profile = win.querySelector(".app-profile");
