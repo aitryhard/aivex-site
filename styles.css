@@ -655,8 +655,8 @@ body.has-pointer .cursor-glow {
   flex-direction: column;
   gap: 16px;
   transition:
-    opacity 0.36s ease,
-    transform 0.36s ease;
+    opacity 0.26s ease,
+    transform 0.26s ease;
 }
 
 .app-thread.is-resetting {

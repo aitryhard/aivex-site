@@ -428,7 +428,7 @@ print(word[::-1])</code></pre>`;
       return;
     }
     thread.classList.add("is-resetting");
-    await wait(380);
+    await wait(260);
     thread.replaceChildren();
     thread.classList.remove("is-resetting");
     const start = win.querySelector(".app-start");
@@ -562,9 +562,9 @@ print(word[::-1])</code></pre>`;
       thinking.remove();
       await typeAnswer(
         win,
-        "Слышу системный звук, микрофон не используется. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
+        "Слышу системный звук. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
       );
-      await wait(1000);
+      await wait(500);
     },
   };
 
@@ -601,7 +601,7 @@ print(word[::-1])</code></pre>`;
       addPrewrittenUser(win, "Системный звук");
       addPrewrittenAi(
         win,
-        "Слышу системный звук, микрофон не используется. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
+        "Слышу системный звук. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
       );
     }
     clearComposer(win);
@@ -645,9 +645,7 @@ print(word[::-1])</code></pre>`;
       await wait(180);
       await steps[demo](win, cursor);
       await hideCursor(cursor);
-      while (win.dataset.active === "true" && win.isConnected) {
-        await wait(250);
-      }
+      await wait(700);
     }
   };
 
