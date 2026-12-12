@@ -409,8 +409,6 @@ print(word[::-1])</code></pre>`;
       );
     const profile = win.querySelector(".app-profile");
     if (profile) profile.textContent = "Tutor";
-    const thread = win.querySelector(".app-thread");
-    if (thread) thread.replaceChildren();
     const start = win.querySelector(".app-start");
     if (start) start.classList.remove("is-hidden");
     const peekText = win.querySelector(".sw-peek-view-text");
@@ -420,6 +418,23 @@ print(word[::-1])</code></pre>`;
     const peekScan = win.querySelector(".sw-peek-scan");
     if (peekScan) peekScan.hidden = false;
     clearComposer(win);
+  };
+
+  const resetThread = async (win) => {
+    const thread = win.querySelector(".app-thread");
+    if (!thread) return;
+    if (!thread.childElementCount) {
+      thread.classList.remove("is-resetting");
+      return;
+    }
+    thread.classList.add("is-resetting");
+    await wait(380);
+    thread.replaceChildren();
+    thread.classList.remove("is-resetting");
+    const start = win.querySelector(".app-start");
+    if (start) start.classList.remove("is-hidden");
+    const chat = win.querySelector(".app-chat");
+    if (chat) chat.scrollTop = 0;
   };
 
   const steps = {
@@ -512,7 +527,7 @@ print(word[::-1])</code></pre>`;
       const thinking = addThinking(win);
       await wait(750);
       thinking.remove();
-      await typeAnswer(win, "Выделите блок и замените табы на четыре пробела — ошибка уйдёт.");
+      await typeAnswer(win, "Выделите блок и замените табы на четыре пробела - ошибка уйдёт.");
       await wait(1000);
     },
     images: async (win, cursor) => {
@@ -545,7 +560,10 @@ print(word[::-1])</code></pre>`;
       const thinking = addThinking(win);
       await wait(750);
       thinking.remove();
-      await typeAnswer(win, "Расшифровка: «Проверка связи, запись идёт нормально».");
+      await typeAnswer(
+        win,
+        "Слышу системный звук, микрофон не используется. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
+      );
       await wait(1000);
     },
   };
@@ -581,7 +599,10 @@ print(word[::-1])</code></pre>`;
       addPrewrittenAi(win, "Вижу график с ростом за последние месяцы. Похоже на отчёт по продажам.");
     } else if (demo === "whisper") {
       addPrewrittenUser(win, "Системный звук");
-      addPrewrittenAi(win, "Расшифровка: «Проверка связи, запись идёт нормально».");
+      addPrewrittenAi(
+        win,
+        "Слышу системный звук, микрофон не используется. Фрагмент: «Проверка связи, звук с компьютера идёт нормально».",
+      );
     }
     clearComposer(win);
   };
@@ -594,6 +615,7 @@ print(word[::-1])</code></pre>`;
 
   const addTilt = (win) => {
     if (reduced || !window.matchMedia("(pointer: fine)").matches) return;
+    if (win.dataset.demo === "screen") return;
     const visual = win.closest(".showcase-visual");
     if (!visual) return;
     visual.addEventListener("pointermove", (event) => {
@@ -614,6 +636,7 @@ print(word[::-1])</code></pre>`;
     for (;;) {
       await waitUntilActive(win);
       resetWindow(win);
+      await resetThread(win);
       await wait(450);
       placeCursor(cursor, {
         x: 600,
@@ -622,7 +645,9 @@ print(word[::-1])</code></pre>`;
       await wait(180);
       await steps[demo](win, cursor);
       await hideCursor(cursor);
-      await wait(1600);
+      while (win.dataset.active === "true" && win.isConnected) {
+        await wait(250);
+      }
     }
   };
 
@@ -636,11 +661,16 @@ print(word[::-1])</code></pre>`;
       staticState(demo, win);
       return;
     }
+    const windowHeight = win.getBoundingClientRect().height || 1;
+    const threshold = Math.min(
+      0.9,
+      Math.max(0.5, (window.innerHeight - 80) / windowHeight),
+    );
     const observer = new IntersectionObserver(
       ([entry]) => {
         win.dataset.active = entry.isIntersecting ? "true" : "false";
       },
-      { threshold: 0.18 },
+      { threshold },
     );
     observer.observe(win);
     runDemo(demo, win);

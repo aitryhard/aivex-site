@@ -1266,7 +1266,7 @@ body.has-pointer .cursor-glow {
 }
 
 .check-list li::before {
-  content: "—";
+  content: "-";
   position: absolute;
   left: 0;
   color: var(--accent);
@@ -1646,7 +1646,9 @@ body.has-pointer .cursor-glow {
 
 .showcase-visual {
   display: flex;
+  align-items: center;
   justify-content: center;
+  min-height: 548px;
 }
 
 .showcase-copy {
@@ -2493,6 +2495,7 @@ body.has-pointer .cursor-glow {
     transform 0.25s ease-out,
     background 0.3s ease,
     color 0.3s ease;
+  backdrop-filter: none;
   --rx: 0deg;
   --ry: 0deg;
 }
